@@ -1,5 +1,18 @@
+import calendar
 import csv
 from datetime import datetime
+
+VISIBLE_MONTHS = 3
+
+
+def months_before(dt, months):
+    """Same day/time `months` calendar months earlier, clamped to the month's last day."""
+    year_offset, month_index = divmod(dt.month - 1 - months, 12)
+    year = dt.year + year_offset
+    month = month_index + 1
+    day = min(dt.day, calendar.monthrange(year, month)[1])
+    return dt.replace(year=year, month=month, day=day)
+
 
 # Read data from CSV
 csv_file_path = "weather_data.csv"
@@ -17,10 +30,19 @@ with open(csv_file_path, "r") as csvfile:
         timestamps.append(timestamp)
         temperatures.append(temperature)
 
-timestamps_ms = [
-    datetime.strptime(ts, "%Y-%m-%d %H:%M:%S").strftime("%Y-%m-%dT%H:%M:%S")
-    for ts in timestamps
+parsed_timestamps = [datetime.strptime(ts, "%Y-%m-%d %H:%M:%S") for ts in timestamps]
+timestamps_ms = [dt.strftime("%Y-%m-%dT%H:%M:%S") for dt in parsed_timestamps]
+
+# Initial view: the most recent VISIBLE_MONTHS of data (older data stays pannable).
+range_end = max(parsed_timestamps)
+range_start = months_before(range_end, VISIBLE_MONTHS)
+visible_temps = [
+    t
+    for dt, t in zip(parsed_timestamps, temperatures, strict=True)
+    if range_start <= dt <= range_end
 ]
+x_range = [range_start.strftime("%Y-%m-%dT%H:%M:%S"), range_end.strftime("%Y-%m-%dT%H:%M:%S")]
+y_range = [min(visible_temps) - 1, max(visible_temps) + 1]
 
 # Generate HTML file
 html_content = f"""
@@ -62,9 +84,13 @@ html_content = f"""
             title: 'Weather Data Plot',
             xaxis: {{
                 title: 'Timestamps',
-                type: 'datetime',
+                type: 'date',
+                range: {x_range},
             }},
-            yaxis: {{ title: 'Temperature (&deg;C)' }},
+            yaxis: {{
+                title: 'Temperature (&deg;C)',
+                range: {y_range},
+            }},
         }};
 
         Plotly.newPlot(plotContainer, [trace], layout);
