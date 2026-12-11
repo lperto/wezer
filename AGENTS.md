@@ -20,7 +20,7 @@ Lint with `uvx ruff check .` (config in `[tool.ruff]` in `pyproject.toml`). Ther
 
 ## Generated files and the bot
 
-- `.github/workflows/weather_update.yml` runs every 2 hours (UTC cron), runs both scripts, and commits `weather_data.csv` + `index.html` straight to `main`. `static.yml` publishes the repo root to GitHub Pages (lperto.github.io/wezer/) on human pushes and via `workflow_run` after each successful Weather Update — bot pushes with `GITHUB_TOKEN` don't fire `push` triggers, so keep the `workflow_run` hook and the `name: Weather Update` in sync.
+- `.github/workflows/weather_update.yml` runs hourly (UTC cron), runs both scripts, and commits `weather_data.csv` + `index.html` straight to `main`. `static.yml` publishes the repo root to GitHub Pages (lperto.github.io/wezer/) on its own 12-hour schedule and on human pushes — bot pushes with `GITHUB_TOKEN` don't fire `push` triggers, so the bot's hourly commits only go live at the next scheduled (or manual) deploy. GitHub's scheduler is best-effort: runs are often delayed or skipped.
 - Weather Update also has `workflow_dispatch`: after changing either workflow, verify with `gh workflow run weather_update.yml` and `gh run watch` instead of waiting for the cron.
 - Never hand-edit `weather_data.csv` or `index.html` — they're bot-owned and edits will conflict. Change the scripts instead.
 - Changes are committed directly to `main`. Always `git pull --rebase` before pushing, since the bot pushes often.

@@ -6,11 +6,11 @@ on:
   push:
     branches: ["main"]
 
-  # Pushes made by the Weather Update bot (via GITHUB_TOKEN) don't trigger `push`,
-  # so redeploy whenever that workflow finishes.
-  workflow_run:
-    workflows: ["Weather Update"]
-    types: [completed]
+  # Weather Update commits hourly, but its pushes (via GITHUB_TOKEN) don't trigger
+  # `push`. Deploy on our own schedule instead, publishing whatever is on main.
+  # At :41, away from the top of the hour and from Weather Update's :23.
+  schedule:
+    - cron: '41 */12 * * *'  # every 12 hours (UTC)
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
@@ -33,7 +33,6 @@ jobs:
   # eventually consistent. In the same job the lookup sometimes came <1s after
   # the upload and failed with 'No artifacts named "github-pages" were found'.
   build:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

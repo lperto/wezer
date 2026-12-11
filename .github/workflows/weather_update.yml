@@ -2,9 +2,10 @@ name: Weather Update
 
 on:
   schedule:
-    # Every 2 hours (UTC) at :23 — off the top of the hour, when GitHub's
-    # scheduler is busiest and most likely to delay or drop runs.
-    - cron: '23 */2 * * *'
+    # Every hour at :23 — off the top of the hour, when GitHub's scheduler is
+    # busiest and most likely to delay or drop runs. Deploys run separately
+    # (static.yml, every 12 hours).
+    - cron: '23 * * * *'
   workflow_dispatch:
 
 permissions:
